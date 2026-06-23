@@ -1,0 +1,25 @@
+{
+  "name": "sorehari-upload",
+  "version": "1.0.0",
+  "description": "Resumable file upload service for Sorehari freelancers",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js"
+  },
+  "keywords": [
+    "upload",
+    "tus",
+    "resumable"
+  ],
+  "license": "MIT",
+  "dependencies": {
+    "@tus/file-store": "^2.1.0",
+    "@tus/server": "^2.4.1",
+    "better-sqlite3": "^12.11.1",
+    "cors": "^2.8.6",
+    "dotenv": "^17.4.2",
+    "express": "^5.2.1",
+    "helmet": "^8.2.0"
+  }
+}

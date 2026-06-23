@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sorehari Upload</title>
+  <script src="https://cdn.jsdelivr.net/npm/tus-js-client@latest/dist/tus.min.js"></script>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --border: #334155;
+      --accent: #d97706;
+      --accent-hover: #f59e0b;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --success: #22c55e;
+      --error: #ef4444;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 480px;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 32px 24px;
+    }
+
+    .logo {
+      text-align: center;
+      margin-bottom: 24px;
+    }
+
+    .logo h1 {
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--accent);
+    }
+
+    .logo p {
+      font-size: 13px;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+
+    /* Login Form */
+    .login-form { display: flex; flex-direction: column; gap: 16px; }
+
+    input[type="password"] {
+      width: 100%;
+      padding: 14px 16px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      color: var(--text);
+      font-size: 16px;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    input[type="password"]:focus {
+      border-color: var(--accent);
+    }
+
+    .btn {
+      padding: 14px 24px;
+      border: none;
+      border-radius: 10px;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #000;
+    }
+
+    .btn-primary:hover { background: var(--accent-hover); }
+    .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    .error-msg {
+      color: var(--error);
+      font-size: 13px;
+      text-align: center;
+      display: none;
+    }
+
+    .error-msg.show { display: block; }
+
+    /* Upload Area */
+    .upload-area {
+      display: none;
+    }
+
+    .upload-area.active { display: block; }
+
+    .session-info {
+      background: var(--bg);
+      border-radius: 10px;
+      padding: 12px 16px;
+      margin-bottom: 16px;
+    }
+
+    .session-info .label {
+      font-size: 11px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .session-info .value {
+      font-size: 15px;
+      font-weight: 600;
+      margin-top: 2px;
+    }
+
+    .dropzone {
+      border: 2px dashed var(--border);
+      border-radius: 12px;
+      padding: 40px 20px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.2s;
+      margin-bottom: 16px;
+    }
+
+    .dropzone:hover, .dropzone.dragover {
+      border-color: var(--accent);
+      background: rgba(217, 119, 6, 0.05);
+    }
+
+    .dropzone-icon {
+      font-size: 36px;
+      margin-bottom: 8px;
+    }
+
+    .dropzone-text {
+      font-size: 15px;
+      font-weight: 500;
+    }
+
+    .dropzone-hint {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+
+    /* File List */
+    .file-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 16px; }
+
+    .file-item {
+      background: var(--bg);
+      border-radius: 8px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .file-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .file-name {
+      font-size: 14px;
+      font-weight: 500;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 70%;
+    }
+
+    .file-size {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .progress-bar {
+      width: 100%;
+      height: 4px;
+      background: var(--border);
+      border-radius: 2px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: var(--accent);
+      border-radius: 2px;
+      transition: width 0.3s;
+      width: 0%;
+    }
+
+    .progress-fill.complete { background: var(--success); width: 100%; }
+    .progress-fill.error { background: var(--error); width: 100%; }
+
+    .file-status {
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .file-status.done { color: var(--success); }
+    .file-status.err { color: var(--error); }
+
+    /* Summary */
+    .summary {
+      background: var(--bg);
+      border-radius: 10px;
+      padding: 16px;
+      text-align: center;
+      display: none;
+    }
+
+    .summary.show { display: block; }
+
+    .summary h3 {
+      color: var(--success);
+      font-size: 16px;
+      margin-bottom: 8px;
+    }
+
+    .summary p {
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    /* Responsive */
+    @media (max-width: 380px) {
+      .card { padding: 24px 16px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- LOGIN -->
+    <div class="card" id="loginView">
+      <div class="logo">
+        <h1>📸 Sorehari</h1>
+        <p>File Upload Portal</p>
+      </div>
+      <form class="login-form" onsubmit="handleLogin(event)">
+        <input type="password" id="password" placeholder="Masukkan password..." autofocus autocomplete="off">
+        <div class="error-msg" id="loginError"></div>
+        <button type="submit" class="btn btn-primary" id="loginBtn">Masuk</button>
+      </form>
+    </div>
+
+    <!-- UPLOAD -->
+    <div class="card upload-area" id="uploadView">
+      <div class="logo">
+        <h1>📸 Sorehari</h1>
+        <p id="sessionTitle">Upload File</p>
+      </div>
+
+      <div class="session-info">
+        <div class="label">Session</div>
+        <div class="value" id="sessionName">-</div>
+      </div>
+
+      <div class="session-info">
+        <div class="label">Batas File</div>
+        <div class="value" id="fileLimit">- / -</div>
+      </div>
+
+      <div class="dropzone" id="dropzone" onclick="document.getElementById('fileInput').click()">
+        <div class="dropzone-icon">📁</div>
+        <div class="dropzone-text">Drag & drop files atau klik</div>
+        <div class="dropzone-hint">Maks 500MB per file</div>
+      </div>
+      <input type="file" id="fileInput" multiple style="display:none" onchange="handleFiles(this.files)">
+
+      <div class="file-list" id="fileList"></div>
+
+      <div class="summary" id="summary">
+        <h3>✅ Upload Selesai!</h3>
+        <p>Semua file berhasil diupload. Terima kasih.</p>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const API_BASE = window.location.origin;
+    let SESSION_TOKEN = '';
+    let SESSION_DATA = null;
+
+    // Extract token from URL: /s/{token}
+    const urlMatch = window.location.pathname.match(/\/s\/([a-f0-9]+)/);
+    if (urlMatch) {
+      SESSION_TOKEN = urlMatch[1];
+    } else {
+      document.getElementById('loginError').textContent = 'Link tidak valid';
+      document.getElementById('loginError').classList.add('show');
+    }
+
+    // --- Login ---
+    async function handleLogin(e) {
+      e.preventDefault();
+      const password = document.getElementById('password').value;
+      if (!password) return;
+
+      const btn = document.getElementById('loginBtn');
+      btn.disabled = true;
+      btn.textContent = 'Memverifikasi...';
+
+      try {
+        const res = await fetch(`${API_BASE}/api/sessions/${SESSION_TOKEN}/verify`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ password }),
+        });
+        const data = await res.json();
+
+        if (!res.ok) {
+          throw new Error(data.error || 'Gagal verifikasi');
+        }
+
+        SESSION_DATA = data.session;
+        showUploadView();
+      } catch (err) {
+        document.getElementById('loginError').textContent = err.message;
+        document.getElementById('loginError').classList.add('show');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Masuk';
+      }
+    }
+
+    // --- Show Upload View ---
+    function showUploadView() {
+      document.getElementById('loginView').style.display = 'none';
+      document.getElementById('uploadView').classList.add('active');
+      document.getElementById('sessionName').textContent = SESSION_DATA.session_name;
+      document.getElementById('sessionTitle').textContent = `Upload — ${SESSION_DATA.freelancer_name || 'Freelancer'}`;
+      document.getElementById('fileLimit').textContent = `${SESSION_DATA.files_uploaded} / ${SESSION_DATA.max_files} file`;
+
+      if (SESSION_DATA.files_uploaded >= SESSION_DATA.max_files) {
+        document.getElementById('dropzone').innerHTML = `
+          <div class="dropzone-icon">🚫</div>
+          <div class="dropzone-text">Batas file tercapai</div>
+        `;
+        document.getElementById('dropzone').style.cursor = 'default';
+        document.getElementById('dropzone').onclick = null;
+      }
+    }
+
+    // --- Drag & Drop ---
+    const dropzone = document.getElementById('dropzone');
+
+    dropzone.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      dropzone.classList.add('dragover');
+    });
+
+    dropzone.addEventListener('dragleave', () => {
+      dropzone.classList.remove('dragover');
+    });
+
+    dropzone.addEventListener('drop', (e) => {
+      e.preventDefault();
+      dropzone.classList.remove('dragover');
+      handleFiles(e.dataTransfer.files);
+    });
+
+    // --- Upload Files ---
+    function handleFiles(fileListInput) {
+      const files = Array.from(fileListInput);
+      const remaining = SESSION_DATA.max_files - SESSION_DATA.files_uploaded;
+
+      if (files.length > remaining) {
+        alert(`Maks ${remaining} file lagi`);
+        return;
+      }
+
+      files.forEach(file => uploadFile(file));
+    }
+
+    function uploadFile(file) {
+      const fileId = `file-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+
+      // Add to UI
+      const el = document.createElement('div');
+      el.className = 'file-item';
+      el.id = fileId;
+      el.innerHTML = `
+        <div class="file-row">
+          <span class="file-name" title="${file.name}">${file.name}</span>
+          <span class="file-size">${formatSize(file.size)}</span>
+        </div>
+        <div class="progress-bar"><div class="progress-fill" id="${fileId}-progress"></div></div>
+        <span class="file-status" id="${fileId}-status">Mengupload...</span>
+      `;
+      document.getElementById('fileList').appendChild(el);
+
+      // TUS upload
+      const upload = new tus.Upload(file, {
+        endpoint: `${API_BASE}/files`,
+        retryDelays: [0, 3000, 5000, 10000, 20000],
+        metadata: {
+          filename: file.name,
+          filetype: file.type,
+          session_token: SESSION_TOKEN,
+        },
+        // TUS metadata format: no space after comma
+        // tus-js-client handles encoding automatically
+        onProgress: (bytesUploaded, bytesTotal) => {
+          const pct = Math.round((bytesUploaded / bytesTotal) * 100);
+          const bar = document.getElementById(`${fileId}-progress`);
+          if (bar) bar.style.width = `${pct}%`;
+        },
+        onSuccess: () => {
+          const bar = document.getElementById(`${fileId}-progress`);
+          const status = document.getElementById(`${fileId}-status`);
+          if (bar) bar.classList.add('complete');
+          if (status) {
+            status.textContent = '✅ Selesai';
+            status.classList.add('done');
+          }
+          SESSION_DATA.files_uploaded++;
+          document.getElementById('fileLimit').textContent = `${SESSION_DATA.files_uploaded} / ${SESSION_DATA.max_files} file`;
+
+          // Check if all done
+          checkAllComplete();
+        },
+        onError: (err) => {
+          const bar = document.getElementById(`${fileId}-progress`);
+          const status = document.getElementById(`${fileId}-status`);
+          if (bar) bar.classList.add('error');
+          if (status) {
+            status.textContent = `❌ ${err.message || 'Gagal'}`;
+            status.classList.add('err');
+          }
+        },
+      });
+
+      upload.start();
+    }
+
+    function checkAllComplete() {
+      const allStatuses = document.querySelectorAll('.file-status');
+      const allDone = Array.from(allStatuses).every(s => s.classList.contains('done') || s.classList.contains('err'));
+      const anyDone = Array.from(allStatuses).some(s => s.classList.contains('done'));
+
+      if (allDone && anyDone) {
+        document.getElementById('summary').classList.add('show');
+      }
+    }
+
+    function formatSize(bytes) {
+      if (bytes < 1024) return bytes + ' B';
+      if (bytes < 1048576) return (bytes / 1024).toFixed(1) + ' KB';
+      if (bytes < 1073741824) return (bytes / 1048576).toFixed(1) + ' MB';
+      return (bytes / 1073741824).toFixed(2) + ' GB';
+    }
+  </script>
+</body>
+</html>
